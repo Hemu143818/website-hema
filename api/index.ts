@@ -12,5 +12,5 @@ export default async function handler(req: any, res: any) {
       console.error("Database initialization warning:", err);
     }
   }
-  return app(req, res);
+  return (app as any)(req, res);
 }
