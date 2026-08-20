@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Bhaskar Jewellery"
+version = "1.0.0"
+id = "artifacts/bhaskar-jewellery"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21340
+
+[services.development]
+run = "pnpm --filter @workspace/bhaskar-jewellery run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/bhaskar-jewellery", "run", "build" ]
+publicDir = "artifacts/bhaskar-jewellery/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21340"
+BASE_PATH = "/"

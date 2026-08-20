@@ -1,0 +1,1505 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: Bhaskar Jewellery E-Commerce & Showroom API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: rates
+    description: Live Gold and Silver Rates
+  - name: products
+    description: Product operations
+  - name: categories
+    description: Category operations
+  - name: preorders
+    description: Showroom Pre-Order and Collection operations
+  - name: chat
+    description: Buyer and Seller Chat operations
+  - name: cart
+    description: Cart operations
+  - name: wishlist
+    description: Wishlist operations
+  - name: orders
+    description: Order operations
+  - name: reviews
+    description: Review operations
+  - name: admin
+    description: Admin operations
+  - name: seller
+    description: Seller operations
+  - name: upload
+    description: Image upload operations
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # --- Auth ---
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register new user account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Bad request
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login user, seller or admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout current user
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                required: [success]
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user profile
+      responses:
+        "200":
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+
+  /auth/change-password:
+    post:
+      operationId: changePassword
+      tags: [auth]
+      summary: Change password for current user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordInput"
+      responses:
+        "200":
+          description: Password updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                required: [success]
+
+  # --- Metal Rates ---
+  /rates:
+    get:
+      operationId: getRates
+      tags: [rates]
+      summary: Get today's live Gold and Silver rates
+      responses:
+        "200":
+          description: Live rates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoldSilverRates"
+    put:
+      operationId: updateRates
+      tags: [rates]
+      summary: Update today's Gold and Silver rates (admin or permitted seller)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRatesInput"
+      responses:
+        "200":
+          description: Updated rates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoldSilverRates"
+
+  /rates/permissions:
+    patch:
+      operationId: updateRatePermissions
+      tags: [rates]
+      summary: Toggle seller rate edit permission (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RatePermissionsInput"
+      responses:
+        "200":
+          description: Updated rates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoldSilverRates"
+
+  # --- Products ---
+  /products:
+    get:
+      operationId: listProducts
+      tags: [products]
+      summary: List products with filters and search
+      parameters:
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: metal
+          in: query
+          schema: { type: string, enum: [gold, silver, all] }
+        - name: minPrice
+          in: query
+          schema: { type: number }
+        - name: maxPrice
+          in: query
+          schema: { type: number }
+        - name: minWeight
+          in: query
+          schema: { type: number }
+        - name: maxWeight
+          in: query
+          schema: { type: number }
+        - name: purity
+          in: query
+          schema: { type: string }
+        - name: available
+          in: query
+          schema: { type: boolean }
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: sortBy
+          in: query
+          schema: { type: string }
+        - name: sellerId
+          in: query
+          schema: { type: integer }
+        - name: page
+          in: query
+          schema: { type: integer }
+        - name: limit
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: List of products
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductListResponse"
+    post:
+      operationId: createProduct
+      tags: [products]
+      summary: Create a new jewellery product (seller or admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+
+  /products/featured:
+    get:
+      operationId: getFeaturedProducts
+      tags: [products]
+      summary: Get featured showroom products for homepage
+      responses:
+        "200":
+          description: Featured products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+
+  /products/new-arrivals:
+    get:
+      operationId: getNewArrivals
+      tags: [products]
+      summary: Get latest new arrival jewellery items
+      responses:
+        "200":
+          description: New arrivals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+
+  /products/{id}:
+    get:
+      operationId: getProduct
+      tags: [products]
+      summary: Get product by ID with full details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Product details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          description: Product not found
+    patch:
+      operationId: updateProduct
+      tags: [products]
+      summary: Update product details, grams, purity, price, stock, images (seller or admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductUpdate"
+      responses:
+        "200":
+          description: Updated product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+    delete:
+      operationId: deleteProduct
+      tags: [products]
+      summary: Delete jewellery item (seller or admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted successfully
+
+  # --- Categories ---
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [categories]
+      summary: List all categories
+      parameters:
+        - name: metal
+          in: query
+          schema: { type: string, enum: [gold, silver, all] }
+      responses:
+        "200":
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+    post:
+      operationId: createCategory
+      tags: [categories]
+      summary: Create category (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+
+  /categories/{id}:
+    delete:
+      operationId: deleteCategory
+      tags: [categories]
+      summary: Delete category (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted
+
+  # --- Pre-Orders (Showroom Collection) ---
+  /pre-orders:
+    post:
+      operationId: createPreOrder
+      tags: [preorders]
+      summary: Book a pre-order for physical showroom collection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreOrderInput"
+      responses:
+        "201":
+          description: Pre-order confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreOrder"
+
+  /pre-orders/my:
+    get:
+      operationId: getMyPreOrders
+      tags: [preorders]
+      summary: Get list of pre-orders placed by current customer
+      responses:
+        "200":
+          description: Customer pre-orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PreOrder"
+
+  /pre-orders/{id}:
+    get:
+      operationId: getPreOrder
+      tags: [preorders]
+      summary: Get pre-order details by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Pre-order details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreOrder"
+
+  /pre-orders/{id}/status:
+    patch:
+      operationId: updatePreOrderStatus
+      tags: [preorders]
+      summary: Update pre-order collection status (e.g. ready for collection, collected)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreOrderStatusUpdate"
+      responses:
+        "200":
+          description: Status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreOrder"
+
+  # --- Buyer ↔ Seller Chat ---
+  /chat/conversations:
+    get:
+      operationId: listConversations
+      tags: [chat]
+      summary: Get all chat conversations for current user
+      responses:
+        "200":
+          description: Conversation list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+    post:
+      operationId: startConversation
+      tags: [chat]
+      summary: Start or open conversation with a seller regarding a product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartConversationInput"
+      responses:
+        "201":
+          description: Conversation created/opened
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+
+  /chat/conversations/{id}/messages:
+    get:
+      operationId: getConversationMessages
+      tags: [chat]
+      summary: Get messages in a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: List of messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+    post:
+      operationId: sendMessage
+      tags: [chat]
+      summary: Send a message in conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageInput"
+      responses:
+        "201":
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+
+  # --- Cart ---
+  /cart:
+    get:
+      operationId: getCart
+      tags: [cart]
+      summary: Get current cart items
+      responses:
+        "200":
+          description: Cart items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CartItem"
+    post:
+      operationId: addToCart
+      tags: [cart]
+      summary: Add jewellery item to cart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CartItemInput"
+      responses:
+        "201":
+          description: Added to cart
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartItem"
+
+  /cart/{id}:
+    patch:
+      operationId: updateCartItem
+      tags: [cart]
+      summary: Update cart item quantity
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CartItemUpdate"
+      responses:
+        "200":
+          description: Quantity updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartItem"
+    delete:
+      operationId: removeFromCart
+      tags: [cart]
+      summary: Remove item from cart
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Removed
+
+  /cart/clear:
+    delete:
+      operationId: clearCart
+      tags: [cart]
+      summary: Clear cart
+      responses:
+        "204":
+          description: Cleared
+
+  # --- Wishlist ---
+  /wishlist:
+    get:
+      operationId: getWishlist
+      tags: [wishlist]
+      summary: Get wishlist items
+      responses:
+        "200":
+          description: Wishlist
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WishlistItem"
+    post:
+      operationId: addToWishlist
+      tags: [wishlist]
+      summary: Add to wishlist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WishlistInput"
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WishlistItem"
+
+  /wishlist/{productId}:
+    delete:
+      operationId: removeFromWishlist
+      tags: [wishlist]
+      summary: Remove from wishlist
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Removed
+
+  # --- Orders ---
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [orders]
+      summary: List orders for current user
+      responses:
+        "200":
+          description: Orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Create order from cart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderInput"
+      responses:
+        "201":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      tags: [orders]
+      summary: Get order by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  # --- Reviews ---
+  /reviews:
+    get:
+      operationId: listReviews
+      tags: [reviews]
+      summary: List reviews
+      parameters:
+        - name: productId
+          in: query
+          schema: { type: integer }
+        - name: featured
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: Reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Review"
+    post:
+      operationId: createReview
+      tags: [reviews]
+      summary: Create review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewInput"
+      responses:
+        "201":
+          description: Review created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  # --- Image Upload ---
+  /upload:
+    post:
+      operationId: uploadImage
+      tags: [upload]
+      summary: Upload product or category image
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadImageInput"
+      responses:
+        "200":
+          description: Uploaded image URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImageUploadResult"
+
+  # --- Admin Endpoints ---
+  /admin/dashboard:
+    get:
+      operationId: getAdminDashboard
+      tags: [admin]
+      summary: Get complete showroom admin dashboard statistics
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDashboardStats"
+
+  /admin/pre-orders:
+    get:
+      operationId: listAdminPreOrders
+      tags: [admin]
+      summary: List all showroom pre-orders (admin)
+      responses:
+        "200":
+          description: Pre-orders list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PreOrder"
+
+  /admin/orders:
+    get:
+      operationId: listAdminOrders
+      tags: [admin]
+      summary: List all online orders (admin)
+      responses:
+        "200":
+          description: All orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+
+  /admin/orders/{id}:
+    patch:
+      operationId: updateOrderStatus
+      tags: [admin]
+      summary: Update order status (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderStatusUpdate"
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      tags: [admin]
+      summary: List all registered customer accounts
+      responses:
+        "200":
+          description: Users list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /admin/users/{id}:
+    patch:
+      operationId: updateAdminUser
+      tags: [admin]
+      summary: Toggle user status (active/disabled)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserStatusInput"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /admin/sellers:
+    get:
+      operationId: listAdminSellers
+      tags: [admin]
+      summary: List all seller accounts
+      responses:
+        "200":
+          description: Sellers list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createAdminSeller
+      tags: [admin]
+      summary: Create or approve new seller account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSellerInput"
+      responses:
+        "201":
+          description: Seller created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /admin/sellers/{id}:
+    patch:
+      operationId: updateAdminSeller
+      tags: [admin]
+      summary: Update seller account or toggle active status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserStatusInput"
+      responses:
+        "200":
+          description: Updated seller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /admin/inventory:
+    get:
+      operationId: getAdminInventory
+      tags: [admin]
+      summary: Get showroom inventory and stock levels
+      responses:
+        "200":
+          description: Inventory items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InventoryItem"
+
+  /admin/inventory/{productId}:
+    patch:
+      operationId: updateAdminInventoryStock
+      tags: [admin]
+      summary: Update stock quantity for a product
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStockInput"
+      responses:
+        "200":
+          description: Updated stock
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+
+  /admin/chat/conversations:
+    get:
+      operationId: listAdminConversations
+      tags: [admin]
+      summary: Monitor all showroom customer-seller conversations (admin)
+      responses:
+        "200":
+          description: All conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+
+  # --- Seller Endpoints ---
+  /seller/dashboard:
+    get:
+      operationId: getSellerDashboard
+      tags: [seller]
+      summary: Get seller dashboard metrics and overview
+      responses:
+        "200":
+          description: Seller stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerDashboardStats"
+
+  /seller/pre-orders:
+    get:
+      operationId: listSellerPreOrders
+      tags: [seller]
+      summary: List showroom pre-orders assigned to current seller
+      responses:
+        "200":
+          description: Seller pre-orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PreOrder"
+
+  /seller/inventory:
+    get:
+      operationId: getSellerInventory
+      tags: [seller]
+      summary: Get seller's inventory list
+      responses:
+        "200":
+          description: Seller inventory items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InventoryItem"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status: { type: string }
+      required: [status]
+
+    User:
+      type: object
+      required: [id, name, email, role, status, createdAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        role: { type: string }
+        status: { type: string }
+        shopName: { type: ["string", "null"] }
+        phone: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    RegisterInput:
+      type: object
+      required: [name, email, password]
+      properties:
+        name: { type: string, minLength: 1 }
+        email: { type: string }
+        password: { type: string, minLength: 6 }
+        phone: { type: string }
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string }
+        password: { type: string }
+
+    AuthResponse:
+      type: object
+      required: [user, token]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token: { type: string }
+
+    ChangePasswordInput:
+      type: object
+      required: [newPassword]
+      properties:
+        currentPassword: { type: string }
+        newPassword: { type: string, minLength: 6 }
+
+    GoldSilverRates:
+      type: object
+      required: [id, goldRate22k, goldRate24k, silverRate1g, silverRate10g, silverRate1kg, sellerRateEditAllowed, updatedAt]
+      properties:
+        id: { type: integer }
+        goldRate22k: { type: number }
+        goldRate24k: { type: number }
+        silverRate1g: { type: number }
+        silverRate10g: { type: number }
+        silverRate1kg: { type: number }
+        sellerRateEditAllowed: { type: boolean }
+        updatedBy: { type: ["integer", "null"] }
+        updatedAt: { type: string }
+
+    UpdateRatesInput:
+      type: object
+      required: [goldRate22k, goldRate24k, silverRate1g, silverRate10g, silverRate1kg]
+      properties:
+        goldRate22k: { type: number }
+        goldRate24k: { type: number }
+        silverRate1g: { type: number }
+        silverRate10g: { type: number }
+        silverRate1kg: { type: number }
+
+    RatePermissionsInput:
+      type: object
+      required: [sellerRateEditAllowed]
+      properties:
+        sellerRateEditAllowed: { type: boolean }
+
+    Product:
+      type: object
+      required: [id, name, metal, category, price, weightGrams, available, images, isFeatured, isNewArrival, stockCount, createdAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: ["string", "null"] }
+        metal: { type: string }
+        category: { type: string }
+        price: { type: number }
+        weightGrams: { type: number }
+        available: { type: boolean }
+        images: { type: array, items: { type: string } }
+        isFeatured: { type: boolean }
+        isNewArrival: { type: boolean }
+        purity: { type: ["string", "null"] }
+        makingCharges: { type: number }
+        wastagePercent: { type: number }
+        stockCount: { type: integer }
+        sellerId: { type: ["integer", "null"] }
+        createdAt: { type: string }
+
+    ProductListResponse:
+      type: object
+      required: [products, total, page, limit]
+      properties:
+        products:
+          type: array
+          items:
+            $ref: "#/components/schemas/Product"
+        total: { type: integer }
+        page: { type: integer }
+        limit: { type: integer }
+
+    ProductInput:
+      type: object
+      required: [name, metal, category, price, weightGrams]
+      properties:
+        name: { type: string, minLength: 1 }
+        description: { type: string }
+        metal: { type: string }
+        category: { type: string }
+        price: { type: number }
+        weightGrams: { type: number }
+        available: { type: boolean }
+        images: { type: array, items: { type: string } }
+        isFeatured: { type: boolean }
+        isNewArrival: { type: boolean }
+        purity: { type: string }
+        makingCharges: { type: number }
+        wastagePercent: { type: number }
+        stockCount: { type: integer }
+
+    ProductUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        description: { type: string }
+        metal: { type: string }
+        category: { type: string }
+        price: { type: number }
+        weightGrams: { type: number }
+        available: { type: boolean }
+        images: { type: array, items: { type: string } }
+        isFeatured: { type: boolean }
+        isNewArrival: { type: boolean }
+        purity: { type: string }
+        makingCharges: { type: number }
+        wastagePercent: { type: number }
+        stockCount: { type: integer }
+
+    Category:
+      type: object
+      required: [id, name, metal, slug]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        metal: { type: string }
+        slug: { type: string }
+        description: { type: ["string", "null"] }
+        imageUrl: { type: ["string", "null"] }
+
+    CategoryInput:
+      type: object
+      required: [name, metal, slug]
+      properties:
+        name: { type: string }
+        metal: { type: string }
+        slug: { type: string }
+        description: { type: string }
+        imageUrl: { type: string }
+
+    PreOrder:
+      type: object
+      required: [id, preOrderNumber, customerName, customerEmail, customerPhone, productId, productName, metal, weightGrams, priceAtBooking, quantity, totalAmount, collectionDate, status, createdAt]
+      properties:
+        id: { type: integer }
+        preOrderNumber: { type: string }
+        userId: { type: ["integer", "null"] }
+        customerName: { type: string }
+        customerEmail: { type: string }
+        customerPhone: { type: string }
+        productId: { type: integer }
+        productName: { type: string }
+        productImage: { type: ["string", "null"] }
+        metal: { type: string }
+        purity: { type: ["string", "null"] }
+        weightGrams: { type: number }
+        priceAtBooking: { type: number }
+        advanceAmount: { type: number }
+        quantity: { type: integer }
+        totalAmount: { type: number }
+        collectionDate: { type: string }
+        sellerId: { type: ["integer", "null"] }
+        status: { type: string }
+        notes: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    PreOrderInput:
+      type: object
+      required: [productId, customerName, customerEmail, customerPhone, collectionDate, quantity]
+      properties:
+        productId: { type: integer }
+        customerName: { type: string }
+        customerEmail: { type: string }
+        customerPhone: { type: string }
+        collectionDate: { type: string }
+        quantity: { type: integer }
+        notes: { type: string }
+
+    PreOrderStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+
+    Conversation:
+      type: object
+      required: [id, buyerId, sellerId, lastMessageAt, createdAt]
+      properties:
+        id: { type: integer }
+        buyerId: { type: integer }
+        buyerName: { type: string }
+        sellerId: { type: integer }
+        sellerName: { type: string }
+        productId: { type: ["integer", "null"] }
+        productName: { type: ["string", "null"] }
+        productImage: { type: ["string", "null"] }
+        lastMessage: { type: ["string", "null"] }
+        lastMessageAt: { type: string }
+        unreadCount: { type: integer }
+        createdAt: { type: string }
+
+    StartConversationInput:
+      type: object
+      required: [productId]
+      properties:
+        productId: { type: integer }
+        initialMessage: { type: string }
+
+    ChatMessage:
+      type: object
+      required: [id, conversationId, senderId, senderRole, senderName, message, isRead, createdAt]
+      properties:
+        id: { type: integer }
+        conversationId: { type: integer }
+        senderId: { type: integer }
+        senderRole: { type: string }
+        senderName: { type: string }
+        message: { type: string }
+        isRead: { type: boolean }
+        createdAt: { type: string }
+
+    SendMessageInput:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+
+    CartItem:
+      type: object
+      required: [id, productId, quantity, product, createdAt]
+      properties:
+        id: { type: integer }
+        productId: { type: integer }
+        quantity: { type: integer }
+        product:
+          $ref: "#/components/schemas/Product"
+        createdAt: { type: string }
+
+    CartItemInput:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId: { type: integer }
+        quantity: { type: integer }
+        sessionId: { type: string }
+
+    CartItemUpdate:
+      type: object
+      required: [quantity]
+      properties:
+        quantity: { type: integer }
+
+    WishlistItem:
+      type: object
+      required: [id, productId, product, createdAt]
+      properties:
+        id: { type: integer }
+        productId: { type: integer }
+        product:
+          $ref: "#/components/schemas/Product"
+        createdAt: { type: string }
+
+    WishlistInput:
+      type: object
+      required: [productId]
+      properties:
+        productId: { type: integer }
+
+    Order:
+      type: object
+      required: [id, status, totalAmount, items, createdAt]
+      properties:
+        id: { type: integer }
+        userId: { type: ["integer", "null"] }
+        status: { type: string }
+        totalAmount: { type: number }
+        shippingName: { type: ["string", "null"] }
+        shippingAddress: { type: ["string", "null"] }
+        shippingPhone: { type: ["string", "null"] }
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+        createdAt: { type: string }
+
+    OrderItem:
+      type: object
+      required: [id, productId, quantity, price, productName]
+      properties:
+        id: { type: integer }
+        productId: { type: integer }
+        quantity: { type: integer }
+        price: { type: number }
+        productName: { type: string }
+        productImage: { type: ["string", "null"] }
+
+    OrderInput:
+      type: object
+      required: [shippingName, shippingAddress, shippingPhone]
+      properties:
+        shippingName: { type: string }
+        shippingAddress: { type: string }
+        shippingPhone: { type: string }
+        sessionId: { type: string }
+
+    OrderStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+
+    Review:
+      type: object
+      required: [id, reviewerName, rating, comment, isFeatured, createdAt]
+      properties:
+        id: { type: integer }
+        userId: { type: ["integer", "null"] }
+        productId: { type: ["integer", "null"] }
+        reviewerName: { type: string }
+        rating: { type: integer }
+        comment: { type: string }
+        isFeatured: { type: boolean }
+        createdAt: { type: string }
+
+    ReviewInput:
+      type: object
+      required: [reviewerName, rating, comment]
+      properties:
+        reviewerName: { type: string }
+        rating: { type: integer }
+        comment: { type: string }
+        productId: { type: integer }
+
+    UploadImageInput:
+      type: object
+      required: [imageData]
+      properties:
+        imageData: { type: string }
+        filename: { type: string }
+
+    ImageUploadResult:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string }
+
+    AdminDashboardStats:
+      type: object
+      required: [totalProducts, goldProducts, silverProducts, totalCustomers, totalSellers, activePreOrders, pendingPreOrders, collectedPreOrders, totalOrders, goldRate22k, silverRate1g, recentPreOrders]
+      properties:
+        totalProducts: { type: integer }
+        goldProducts: { type: integer }
+        silverProducts: { type: integer }
+        totalCustomers: { type: integer }
+        totalSellers: { type: integer }
+        activePreOrders: { type: integer }
+        pendingPreOrders: { type: integer }
+        collectedPreOrders: { type: integer }
+        totalOrders: { type: integer }
+        goldRate22k: { type: number }
+        silverRate1g: { type: number }
+        recentPreOrders:
+          type: array
+          items:
+            $ref: "#/components/schemas/PreOrder"
+
+    SellerDashboardStats:
+      type: object
+      required: [myProducts, availableProducts, outOfStockProducts, pendingPreOrders, readyForCollection, collectedPreOrders, unreadMessages, goldRate22k, silverRate1g]
+      properties:
+        myProducts: { type: integer }
+        availableProducts: { type: integer }
+        outOfStockProducts: { type: integer }
+        pendingPreOrders: { type: integer }
+        readyForCollection: { type: integer }
+        collectedPreOrders: { type: integer }
+        unreadMessages: { type: integer }
+        goldRate22k: { type: number }
+        silverRate1g: { type: number }
+
+    InventoryItem:
+      type: object
+      required: [id, name, category, metal, weightGrams, price, stockCount, available]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        category: { type: string }
+        metal: { type: string }
+        purity: { type: ["string", "null"] }
+        weightGrams: { type: number }
+        price: { type: number }
+        stockCount: { type: integer }
+        available: { type: boolean }
+        sellerId: { type: ["integer", "null"] }
+        sellerName: { type: ["string", "null"] }
+
+    UpdateStockInput:
+      type: object
+      required: [stockCount]
+      properties:
+        stockCount: { type: integer }
+        available: { type: boolean }
+
+    UpdateUserStatusInput:
+      type: object
+      properties:
+        status: { type: string, enum: [active, disabled] }
+        role: { type: string, enum: [user, seller, admin] }
+
+    CreateSellerInput:
+      type: object
+      required: [name, email, password]
+      properties:
+        name: { type: string }
+        email: { type: string }
+        password: { type: string, minLength: 6 }
+        phone: { type: string }
+        shopName: { type: string }

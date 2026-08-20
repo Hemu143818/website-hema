@@ -1,0 +1,50 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "AkrdjblXYaZ0E8LN__pAW"
+uri = "file://artifacts/bhaskar-jewellery/public/images/gold-necklace.png"
+type = "image"
+title = "gold necklace product photo"
+
+[[generated]]
+id = "sz3rXeuChyzCjDA9q_4Ab"
+uri = "file://artifacts/bhaskar-jewellery/public/images/gold-bangles.png"
+type = "image"
+title = "gold bangles product photo"
+
+[[generated]]
+id = "o0Q8aRqnE4_ss5IAuK1E_"
+uri = "file://artifacts/bhaskar-jewellery/public/images/gold-ring.png"
+type = "image"
+title = "gold ring product photo"
+
+[[generated]]
+id = "Fo-MNB2EfEKaN4drogLXY"
+uri = "file://artifacts/bhaskar-jewellery/public/images/gold-earrings.png"
+type = "image"
+title = "gold earrings product photo"
+
+[[generated]]
+id = "gV4UIbneaNVzOw4-5O3lb"
+uri = "file://artifacts/bhaskar-jewellery/public/images/silver-necklace.png"
+type = "image"
+title = "silver necklace product photo"
+
+[[generated]]
+id = "TjEXbBVtoDoJqNyL5Lyfr"
+uri = "file://artifacts/bhaskar-jewellery/public/images/silver-ring.png"
+type = "image"
+title = "silver ring product photo"
+
+[[generated]]
+id = "0gE8VdF1F8ecEFBSBfLz8"
+uri = "file://artifacts/bhaskar-jewellery/public/images/silver-bangles.png"
+type = "image"
+title = "silver bangles product photo"
+
+[[generated]]
+id = "Kwt56ml_9nIzK03ockaD3"
+uri = "file://artifacts/bhaskar-jewellery/public/images/silver-bracelet.png"
+type = "image"
+title = "silver bracelet product photo"
